@@ -86,20 +86,21 @@ try:
     
     headcount = len(roster_df) - extra_heads
 
-    if headcount <= 35: 
-        hq_fees = 7950
-        hq_fees += 10.34 * headcount
-    elif headcount > 35:
-        hq_fees = 10.34 * headcount
-        hq_fees += 1300
-        hq_fees += 190 * headcount
-        
-    total_due = hq_fees
-    dues_per_brother = total_due / headcount
+    if extra_heads < 0 or headcount <= 0:
+        raise ValueError("Invalid roster adjustment or no billable brothers.")
+    from fee_schedule import annual_fees, minimum_dues
+    fees = annual_fees(headcount)
+    recurring = fees['liability'] + fees['undergraduate_dues'] + fees['education']
+    hq_fees = float(recurring)
+    philanthropy = fees['philanthropy']
+    total_due = recurring + philanthropy
+    dues_per_brother = float(minimum_dues(total_due, headcount))
+    print(f"Annual philanthropy minimum (separate from HQ): ${philanthropy:,.2f}")
+    print("Annual estimate only; use the roster for each actual invoice period.")
     
     print(f"Total brothers across all files: {headcount}")
-    print(f"Total HQ Due: ${total_due:,.2f}")
-    print(f"Per Brother: ${dues_per_brother:,.2f}")
+    print(f"Annual recurring HQ fees: ${hq_fees:,.2f}")
+    print(f"Annual HQ + philanthropy per brother: ${dues_per_brother:,.2f}")
 
 except FileNotFoundError:
     print("Error: Insert valid file in the roster folder.")
@@ -179,7 +180,7 @@ try:
     invoice_files = list(set(glob.glob('*.pdf') + glob.glob('ORDER*') + glob.glob('invoices/*.pdf')))
     
     if not invoice_files:
-        print("No invoices found.")
+        print("REVIEW REQUIRED: No invoices found; invoice audit not performed.")
     else:
         actual_nibs_billed = 0
         
@@ -206,10 +207,10 @@ try:
         if actual_nibs_billed !=  nibs_inbound:
             print(f"DISCREPANCY: Billed for {actual_nibs_billed} NIBs, expected {nibs_inbound}.")
         else:
-            print(f"All {actual_nibs_billed} initiate fees found correctly.")
+            print(f"Found {actual_nibs_billed} initiate fee labels; manually verify invoice quantities, rates and member names.")
 
 except Exception as e:
-    print(f"PDF Error: {e}")
+    print(f"REVIEW REQUIRED: PDF audit incomplete: {e}")
 
 
 # --- The SQL part ---
